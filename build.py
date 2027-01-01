@@ -45,11 +45,15 @@ for vid in dict.fromkeys(ids + list(vids)):  # fresh title/views/likes for every
                  "views": max(int(v.group(1)) if v else 0, old.get("views", 0)), "likes": int(l.group(1)) if l else old.get("likes", 0),
                  "secs": int(sec.group(1)) if sec else None, "url": f"https://www.youtube.com/watch?v={vid}"}
     time.sleep(0.2)
-stats = {}
+SUBS = ROOT / "subs.txt"  # last good count, used when YouTube hides it or changes its text
+stats = {"subs": SUBS.read_text().strip() if SUBS.exists() else ""}
 try:
-    ch = get(f"{CH}?hl=en")
-    m = re.search(r'"([\d.,]+[KM]?) subscribers"', ch); n = re.search(r'"([\d,]+) videos?"', ch)
-    stats = {"subs": m.group(1) if m else "", "count": n.group(1) if n else ""}
+    m = re.search(r'"([\d.,]+[KM]?) subscribers?\b', get(f"{CH}?hl=en"))
+    if m:
+        stats["subs"] = m.group(1)
+        SUBS.write_text(m.group(1))
+    else:
+        print("subscriber count not found, keeping last one")
 except Exception as ex:
     print("channel stats skipped:", ex)
 CACHE.write_text(json.dumps(list(vids.values()), ensure_ascii=False, indent=1), encoding="utf-8")
